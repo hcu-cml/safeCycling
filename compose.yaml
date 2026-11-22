@@ -1,0 +1,63 @@
+services:
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "127.0.0.1:${SAFE_CYCLING_WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      GRAPHHOPPER_BASE_URL: http://graphhopper:8989
+      GEOCODER_USER_AGENT: "${GEOCODER_USER_AGENT:-SafeCyclingRoutingApp/1.0}"
+    depends_on:
+      graphhopper:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks: [default, routing]
+
+  graphhopper:
+    build:
+      context: .
+      target: graphhopper
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx${JAVA_XMX:-16g} -Ddw.server.application_connectors[0].bind_host=0.0.0.0"
+    volumes:
+      - type: bind
+        source: ${GRAPHOPPER_DATA_DIR:-./data}
+        target: /app/data
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${GRAPHHOPPER_CACHE_DIR:-./graphhopper-cache}
+        target: /app/graphhopper-cache
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "4", "http://127.0.0.1:8989/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 2h
+    networks: [routing]
+    stop_grace_period: 1m
+
+networks:
+  routing:
+    internal: true

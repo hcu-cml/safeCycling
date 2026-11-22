@@ -1,0 +1,94 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "safe-cycling"
+version = "0.1.0"
+description = "A framework for analyzing and scoring cycling infrastructure safety based on OpenStreetMap data"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "Weilian Li"},
+    {name = "Jannik Matijevic"},
+    {name = "Lukas Arzoumanidis"},
+    {name = "Jan-Henrik Haunert"},
+    {name = "Youness Dehbi", email = "youness.dehbi@hcu-hamburg.de"},
+]
+keywords = ["cycling", "safety", "openstreetmap", "routing", "gis"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+
+dependencies = []
+
+[project.optional-dependencies]
+webapp = [
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "pydantic>=2.0.0",
+    "shapely>=2.0",
+    "uvicorn>=0.34.0",
+]
+network = [
+    "geopandas>=1.1.2",
+    "joblib>=1.4.0",
+    "matplotlib>=3.10.8",
+    "networkx>=3.6.1",
+    "numpy>=2.4.1",
+    "osmnx>=2.0.7",
+    "pandas>=2.3.3",
+    "pyproj>=3.7.2",
+    "requests>=2.32.0",
+    "scikit-learn>=1.8.0",
+    "shapely>=2.1.2",
+]
+coefficients = [
+    "joblib>=1.4.0",
+    "pandas>=2.3.3",
+    "scikit-learn>=1.8.0",
+]
+all = [
+    "safe-cycling[webapp,network,coefficients]",
+]
+dev = [
+    "safe-cycling[all]",
+    "black",
+    "pytest>=7.0",
+    "ruff",
+]
+
+[project.scripts]
+safe-cycling = "safe_cycling.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"safe_cycling.analysis" = ["adjustment_models.pkl"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pyright]
+include = ["src", "scripts"]
+extraPaths = [".", "scripts"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]

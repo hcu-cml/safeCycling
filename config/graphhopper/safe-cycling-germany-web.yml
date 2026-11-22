@@ -1,0 +1,41 @@
+server:
+  # Only the local FastAPI adapter talks to this service; the admin port exposes unauthenticated
+  # tasks and metrics, so both connectors bind to loopback. (GraphHopper's Dropwizard config uses
+  # snake_case keys, i.e. bind_host rather than bindHost.)
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: 127.0.0.1
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: 127.0.0.1
+  # Searches are additionally capped by safe_cycling.max_concurrent_searches; a small Jetty pool is enough.
+  max_threads: 32
+  min_threads: 8
+
+graphhopper:
+  datareader.file: ../data/germany-latest.osm.pbf
+  graph.location: ../graphhopper-cache/germany-latest-safe-cycling-web-directional
+  graph.encoded_values: bike_access,bike_average_speed,bike_priority,safe_cycling_adjusted_score
+  import.osm.ignored_highways: construction,proposed,abandoned,raceway
+  prepare.ch.enabled: false
+  prepare.lm.enabled: false
+  routing.simplify_response: false
+  # Search limits (CH/LM are disabled, so every request is a flexible search on the full graph).
+  # Leave time for queuing and response generation within FastAPI's 60 s route timeout.
+  # The 1,000 km straight-line guard covers Germany end to end.
+  # The per-search node limit bounds heap use, especially for safest-route searches.
+  routing.timeout_ms: 50000
+  routing.non_ch.max_waypoint_distance: 1000000
+  routing.max_visited_nodes: 30000000
+  # Concurrent GraphHopper searches (a compare request uses 3) and how long a request waits for a
+  # free slot before it is answered with code=busy (HTTP 503).
+  safe_cycling.max_concurrent_searches: 4
+  safe_cycling.busy_wait_ms: 2000
+  safe_cycling.coefficient_config: ../config/graphhopper/safe_cycling_coefficients.json
+  safe_cycling.lane_score_normalization_max: 8.0
+  profiles:
+    - name: safe_cycling
+      weighting: custom
+      custom_model_files: []

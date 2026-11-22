@@ -1,0 +1,72 @@
+{
+  "clamp": [
+    0.0,
+    1.0
+  ],
+  "default_score": 1.0,
+  "feature_order": [
+    "maxspeed_score",
+    "lane_score_normalized",
+    "has_parking",
+    "is_crossing"
+  ],
+  "lane_models": {
+    "cycle_lane": {
+      "intercept": 0.22824822257806182,
+      "terms": {
+        "has_parking": 0.08905275198588614,
+        "is_crossing": -0.02128842668021173,
+        "lane_score_normalized": -0.03894465113403965,
+        "maxspeed_score": 0.6746069931862951
+      }
+    },
+    "safety_lane": {
+      "intercept": 0.3686644700968317,
+      "terms": {
+        "has_parking": -0.12045142400915848,
+        "is_crossing": 0.08906458370843744,
+        "lane_score_normalized": -0.286983885942461,
+        "maxspeed_score": 0.6400754756847697
+      }
+    },
+    "separated_lane": {
+      "intercept": 0.4126633446341702,
+      "terms": {
+        "has_parking": 0.12315362824077056,
+        "is_crossing": 0.07300576857954211,
+        "lane_score_normalized": 0.16739775986616579,
+        "maxspeed_score": -0.32100975554945177
+      }
+    },
+    "shared_lane": {
+      "intercept": 0.07716883332374616,
+      "terms": {
+        "has_parking": 0.063788893260524,
+        "is_crossing": -0.0274494420703856,
+        "lane_score_normalized": 0.4879105102334852,
+        "maxspeed_score": 0.9118405539236808
+      }
+    }
+  },
+  "lane_type_order": [
+    "cycle_lane",
+    "safety_lane",
+    "separated_lane",
+    "shared_lane"
+  ],
+  "overrides": {
+    "banned_lane": 1.0,
+    "independent_lane": 0.0,
+    "push_lane": 0.0
+  },
+  "scaling": {
+    "enabled": false,
+    "features": {}
+  },
+  "source_model_path": "src/safe_cycling/analysis/adjustment_models.pkl",
+  "term_scaling": {
+    "enabled": false,
+    "terms": {}
+  },
+  "version": "pooled-lane-ols-36f696cff860"
+}

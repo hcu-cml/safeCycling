@@ -1,0 +1,114 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Leaflet container must have explicit height */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  font-family: inherit;
+}
+
+/* Keep attribution and bottom controls clear of the mobile bottom sheet. */
+.leaflet-bottom {
+  bottom: var(--sc-bottom-inset, 0px);
+  transition: bottom 0.2s ease-out;
+}
+
+.leaflet-control-attribution {
+  font-size: 11px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(127, 127, 127, 0.06);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(127, 127, 127, 0.35);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(127, 127, 127, 0.5);
+}
+
+/* ---------- Start / destination markers (neutral, not route colours) ---------- */
+.sc-marker-icon {
+  background: none;
+  border: none;
+}
+
+.sc-marker {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  font: 700 13px/1 "Inter Variable", Inter, system-ui, sans-serif;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: grab;
+}
+
+.sc-marker span {
+  display: block;
+}
+
+.sc-marker--start {
+  border-radius: 50%;
+  background: #ffffff;
+  color: #111827;
+  border: 3px solid #111827;
+}
+
+.sc-marker--end {
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #111827;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+
+.sc-marker--end span {
+  transform: rotate(45deg);
+}
+
+.leaflet-marker-icon.leaflet-marker-draggable:active .sc-marker {
+  cursor: grabbing;
+}
+
+.leaflet-marker-icon:focus-visible {
+  outline: none;
+}
+
+.leaflet-marker-icon:focus-visible .sc-marker {
+  outline: 3px solid #2e7d32;
+  outline-offset: 2px;
+}
+
+/* Mobile-specific overrides */
+@media (max-width: 899.95px) {
+  .leaflet-control-zoom {
+    display: none !important;
+  }
+
+  .leaflet-container {
+    border-radius: 0 !important;
+  }
+}
