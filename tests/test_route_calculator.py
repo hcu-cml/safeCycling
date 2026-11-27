@@ -108,3 +108,69 @@ def test_route_geometry_flattens_multiline_edges():
     assert route_geometry is not None
     assert route_geometry.geom_type == "LineString"
     assert route_geometry.length == pytest.approx(2.0)
+
+
+def make_projected_line_graph(push_edges, ride_edges) -> nx.MultiDiGraph:
+    """Nodes 1..5 on a projected x axis, 1 at x=0 and each next node 100 m further."""
+    graph = nx.MultiDiGraph(crs="EPSG:25832")
+    for node in range(1, 6):
+        graph.add_node(node, x=(node - 1) * 100.0, y=0.0)
+    for u, v in push_edges:
+        graph.add_edge(u, v, key=0, length=100.0, adjusted_score=0.0, push_lane=1)
+    for u, v in ride_edges:
+        graph.add_edge(u, v, key=0, length=100.0, adjusted_score=0.2, push_lane=0)
+    return graph
+
+
+def route_between(graph, start_xy, end_xy, weight_option="adjusted_score"):
+    calculator = RouteCalculator(G=graph, config=make_config(), weight_option=weight_option)
+    # Test coordinates are already in the projected CRS.
+    calculator.transform_point = lambda lon, lat: (lon, lat)
+    calculator.start_lon, calculator.start_lat = start_xy
+    calculator.end_lon, calculator.end_lat = end_xy
+    calculator.prepare_graph()
+    return calculator.calculate_route()
+
+
+@pytest.mark.parametrize("weight_option", ["length", "adjusted_score_length", "adjusted_score"])
+def test_start_next_to_push_only_node_snaps_to_rideable_node(weight_option):
+    # Node 1 (the address) only connects through a footway, like a building entrance.
+    graph = make_projected_line_graph(
+        push_edges=[(1, 2), (2, 1)],
+        ride_edges=[(2, 3), (3, 2), (3, 4), (4, 3)],
+    )
+
+    route = route_between(graph, (0.0, 0.0), (300.0, 0.0), weight_option)
+
+    assert route == [2, 3, 4]
+
+
+def test_end_reached_only_by_push_lanes_snaps_to_rideable_node():
+    # Node 5 (the destination) is only reachable via steps/footway from node 4.
+    graph = make_projected_line_graph(
+        push_edges=[(4, 5), (5, 4)],
+        ride_edges=[(1, 2), (2, 3), (3, 4)],
+    )
+
+    route = route_between(graph, (0.0, 0.0), (400.0, 0.0))
+
+    assert route == [1, 2, 3, 4]
+
+
+def test_push_lane_as_only_connection_returns_no_route():
+    # Two rideable parts joined only by a push lane: the router must not ride it.
+    graph = make_projected_line_graph(
+        push_edges=[(2, 3)],
+        ride_edges=[(1, 2), (3, 4)],
+    )
+
+    assert route_between(graph, (0.0, 0.0), (300.0, 0.0)) is None
+
+
+def test_rideable_detour_is_used_instead_of_push_lane():
+    graph = make_projected_line_graph(
+        push_edges=[(2, 3)],
+        ride_edges=[(1, 2), (3, 4), (2, 5), (5, 3)],
+    )
+
+    assert route_between(graph, (0.0, 0.0), (300.0, 0.0)) == [1, 2, 5, 3, 4]

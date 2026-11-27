@@ -135,6 +135,60 @@ class RouteCalculator:
         """Find the nearest node in the network to the given point."""
         return ox.nearest_nodes(self.G, X=x, Y=y)
 
+    @staticmethod
+    def _is_routable_edge(data: Dict[str, Any]) -> bool:
+        """True for an edge a cyclist may ride: not a push lane and with a finite weight."""
+        if int(data.get('push_lane', 0) or 0) == 1:
+            return False
+        try:
+            weight = float(data.get('weight', 1.0))
+        except (TypeError, ValueError):
+            return False
+        return math.isfinite(weight)
+
+    def find_nearest_routable_node(self, x: float, y: float, outgoing: bool) -> int:
+        """Find the nearest node that has a rideable edge leaving it (start) or entering it (end).
+
+        Push lanes stay in the graph but are never ridden. The nearest node to an
+        address is often on a footway or steps, so snapping to it would leave the
+        router without a finite path. Snapping to the nearest node with a rideable
+        edge in the travel direction avoids that.
+        """
+        if outgoing:
+            edges = self.G.out_edges(keys=True, data=True)
+        else:
+            edges = self.G.in_edges(keys=True, data=True)
+        candidates = {
+            u if outgoing else v for u, v, _, data in edges if self._is_routable_edge(data)
+        }
+        if not candidates:
+            return self.find_nearest_node(x, y)
+        return ox.nearest_nodes(self.G.subgraph(candidates), X=x, Y=y)
+
+    @staticmethod
+    def _finite_weight(u: int, v: int, edge_data: Dict[int, Dict[str, Any]]) -> Optional[float]:
+        """Dijkstra weight that hides infinite-weight edges instead of routing through them.
+
+        ``edge_data`` holds the parallel edges between ``u`` and ``v``. Returning
+        ``None`` makes NetworkX skip the connection, so an unreachable target
+        raises ``NetworkXNoPath`` rather than yielding an arbitrary infinite-cost path.
+        """
+        weights = []
+        for data in edge_data.values():
+            try:
+                weights.append(float(data.get('weight', 1.0)))
+            except (TypeError, ValueError):
+                continue
+        finite = [w for w in weights if math.isfinite(w)]
+        return min(finite) if finite else None
+
+    def _distance(self, node_a: int, node_b: int) -> float:
+        """Approximate distance between two nodes in metres (projected or WGS84 graph)."""
+        a, b = self.G.nodes[node_a], self.G.nodes[node_b]
+        if ox.projection.is_projected(self.G.graph.get('crs', 'EPSG:4326')):
+            return math.hypot(a['x'] - b['x'], a['y'] - b['y'])
+        return float(ox.distance.great_circle(a['y'], a['x'], b['y'], b['x']))
+
     def calculate_route(self) -> Optional[List[int]]:
         """
         Calculate the shortest route between start and end positions.
@@ -145,11 +199,22 @@ class RouteCalculator:
         start_x, start_y = self.transform_point(self.start_lon, self.start_lat)
         end_x, end_y = self.transform_point(self.end_lon, self.end_lat)
 
-        start_node = self.find_nearest_node(start_x, start_y)
-        end_node = self.find_nearest_node(end_x, end_y)
+        start_node = self.find_nearest_routable_node(start_x, start_y, outgoing=True)
+        end_node = self.find_nearest_routable_node(end_x, end_y, outgoing=False)
+        snapped = (("Start", start_node, start_x, start_y), ("End", end_node, end_x, end_y))
+        for label, node, x, y in snapped:
+            nearest = self.find_nearest_node(x, y)
+            if nearest != node:
+                print(
+                    f"{label} snapped to the nearest rideable node "
+                    f"({self._distance(nearest, node):.0f} m from the nearest node, "
+                    "which is only reachable via push lanes)."
+                )
 
         try:
-            return nx.dijkstra_path(self.G, source=start_node, target=end_node, weight='weight')
+            return nx.dijkstra_path(
+                self.G, source=start_node, target=end_node, weight=self._finite_weight
+            )
         except nx.NetworkXNoPath:
             print("No path found between the specified points.")
             return None
