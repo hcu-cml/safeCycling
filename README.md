@@ -17,8 +17,8 @@ balanced routes on that graph. It contains:
 3. **Web route planner** (`frontend/` and a small FastAPI adapter): the demo shown in
    Figure 13 of the paper.
 
-See [Run with Docker Compose](docs/PRODUCTION.md#run-with-docker-compose) to start
-the Germany-wide web planner.
+To install the Germany-wide web planner on a server with Docker, follow
+[SETUP.md](SETUP.md).
 
 ---
 
@@ -195,8 +195,7 @@ the new scores.
 The React planner talks to a small FastAPI adapter on `:8000`. The adapter forwards
 routing requests to GraphHopper and adds geocoding and the Germany boundary.
 
-To run the whole stack together, follow the
-[Docker Compose instructions](docs/PRODUCTION.md#run-with-docker-compose).
+To run the whole stack together with Docker, follow [SETUP.md](SETUP.md).
 For a native development setup:
 
 ```bash

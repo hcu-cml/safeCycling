@@ -1,0 +1,45 @@
+# GraphHopper
+graphhopper-cache/
+.m2/
+graphhopper-safe-cycling/.m2/
+graphhopper-safe-cycling/target/
+
+# Generated data
+cache/
+.cache/
+created_networks/
+routes/
+plots/
+*.osm.pbf
+*.gpkg
+
+# Node
+node_modules/
+dist/
+build/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+env/
+.pytest_cache/
+.ruff_cache/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+*.zip
+*.gpkg-journal
+*.geojsonl
+*.mbtiles
